@@ -212,7 +212,7 @@ const fontScale = computed(() => {
                 :key="card.name"
                 :src="card.imageUrl"
                 :alt="card.name"
-                class="rounded-lg w-24"
+                class="rounded-sm w-24"
               >
             </div>
           </div>

@@ -24,7 +24,8 @@ export default defineNuxtConfig({
   runtimeConfig: {
     public: {
       tcgplayerImpactUrl: process.env.TCGPLAYER_IMPACT_URL ?? '',
-      cardmarketReferrerId: process.env.CARDMARKET_REFERRER_ID ?? ''
+      cardmarketReferrerId: process.env.CARDMARKET_REFERRER_ID ?? '',
+      displayExportedDeck: process.env.DEV_DISPLAY_EXPORT
     }
   },
 

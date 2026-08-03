@@ -381,7 +381,7 @@ const fontScale = computed(() => {
 
 .core-card-image {
   width: calc(var(--card-width) * 0.33);
-  border-radius: calc(var(--card-size) / 50);
+  border-radius: calc(var(--card-width) / 100);
   object-fit: contain;
 }
 

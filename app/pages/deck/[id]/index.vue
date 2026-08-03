@@ -13,6 +13,8 @@ if (!rawDeck.value) {
 
 const { useSession } = useAuth()
 const session = useSession()
+const config = useRuntimeConfig()
+console.log('Runtime config:', config)
 
 const isOwner = computed(() =>
   !!session.value?.data?.user?.id && rawDeck.value?.userId === session.value.data.user.id
@@ -157,5 +159,15 @@ function editOrDuplicate() {
       :deck="deck"
       :archetype-names="archetypeNames"
     />
+
+    <div
+      v-if="$config.public.displayExportedDeck==='true'"
+    >
+      <DeckViewExport
+        ref="exportComponent"
+        :deck="deck"
+        :archetype-names="archetypeNames"
+      />
+    </div>
   </UPage>
 </template>
