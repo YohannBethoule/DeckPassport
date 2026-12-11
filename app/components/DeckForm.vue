@@ -11,6 +11,9 @@ const props = withDefaults(defineProps<{
   submitLabel: 'Generate Passport'
 })
 
+const { useSession } = useAuth()
+const session = useSession()
+
 const form = reactive({
   commanderName: props.initialValues?.commanderName ?? '',
   title: props.initialValues?.title ?? '',
@@ -22,6 +25,7 @@ const form = reactive({
   coreCards: props.initialValues?.coreCards ?? [],
   archetypes: props.initialValues?.archetypes ?? [] as number[],
   deckListUrl: props.initialValues?.deckListUrl ?? '',
+  isPrivate: props.initialValues?.isPrivate ?? false,
   partnerCommanderName: props.initialValues?.partnerCommanderName,
   partnerImageUrl: props.initialValues?.partnerImageUrl,
   partnerColors: props.initialValues?.partnerColors,
@@ -402,6 +406,17 @@ function onSubmit() {
         v-model="form.deckListUrl"
         placeholder="https://www.moxfield.com/decks/..."
         class="w-full"
+      />
+    </UFormField>
+
+    <UFormField
+      v-if="session?.data"
+      name="isPrivate"
+    >
+      <UCheckbox
+        v-model="form.isPrivate"
+        label="Make this deck private"
+        description="Private decks are only visible to you. They stay hidden from browse, search, and other players."
       />
     </UFormField>
 

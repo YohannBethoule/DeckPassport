@@ -1,6 +1,7 @@
 import { and, asc, arrayContained, arrayContains, count, desc, eq, inArray, isNull, or, sql } from 'drizzle-orm'
 import type { SQL } from 'drizzle-orm'
 import { db } from '../../database'
+import { auth } from '../../utils/auth'
 import { commanders, decks, decksToArchetypes } from '#server/database/schema'
 import { FILTER_MODES } from '#shared/schemas/filter'
 
@@ -32,6 +33,16 @@ export default defineEventHandler(async (event) => {
   const query = getQuery(event)
   const params = parseSearchParams(query)
   const conditions = buildConditions(params)
+
+  // Privacy: never expose other users' private decks. The requester still sees
+  // their own private decks.
+  const currentUserId = (await auth.api.getSession({ headers: event.headers }).catch(() => null))?.user?.id
+  conditions.push(
+    currentUserId
+      ? or(eq(decks.isPrivate, false), eq(decks.userId, currentUserId))!
+      : eq(decks.isPrivate, false)
+  )
+
   const where = conditions.length > 0 ? and(...conditions) : undefined
 
   return executeSearch(params, where)

@@ -1,5 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '../../database'
+import { auth } from '../../utils/auth'
 import { decks } from '#server/database/schema'
 
 export default defineEventHandler(async (event) => {
@@ -28,6 +29,13 @@ export default defineEventHandler(async (event) => {
 
   if (!deck) {
     throw createError({ statusCode: 404, statusMessage: 'Deck not found' })
+  }
+
+  if (deck.isPrivate) {
+    const session = await auth.api.getSession({ headers: event.headers }).catch(() => null)
+    if (deck.userId !== session?.user?.id) {
+      throw createError({ statusCode: 404, statusMessage: 'Deck not found' })
+    }
   }
 
   return deck
