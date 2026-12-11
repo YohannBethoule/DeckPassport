@@ -58,6 +58,18 @@ function editOrDuplicate() {
 <template>
   <UPage v-if="deck">
     <UPageBody>
+      <div
+        v-if="rawDeck?.isPrivate"
+        class="flex justify-center mb-4"
+      >
+        <UBadge
+          color="neutral"
+          variant="subtle"
+          icon="i-lucide-lock"
+          label="Private — only visible to you"
+        />
+      </div>
+
       <DeckView
         :deck="deck"
         :archetype-names="archetypeNames"

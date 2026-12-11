@@ -1,5 +1,5 @@
 import { relations } from 'drizzle-orm'
-import { index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from 'drizzle-orm/pg-core'
+import { boolean, index, integer, jsonb, pgTable, primaryKey, serial, text, timestamp } from 'drizzle-orm/pg-core'
 import { archetypes } from './archetype'
 import { user } from './auth'
 import { backgrounds } from './background'
@@ -18,6 +18,7 @@ export const decks = pgTable('decks', {
   winCondition: text('win_condition').notNull(),
   coreCards: jsonb('core_cards').$type<{ name: string, imageUrl: string }[]>(),
   deckListUrl: text('deck_list_url'),
+  isPrivate: boolean('is_private').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull()
 }, table => [
