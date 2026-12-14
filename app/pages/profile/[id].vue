@@ -247,6 +247,7 @@ useSeoMeta({
       :status="status"
       :empty-message="isOwnProfile ? 'You haven\'t created any decks yet.' : 'This user hasn\'t created any decks yet.'"
       :empty-button-label="isOwnProfile ? 'Create your first deck' : undefined"
+      :is-own-list="isOwnProfile"
     />
   </UContainer>
 </template>
