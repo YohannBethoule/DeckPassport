@@ -71,8 +71,10 @@ function editOrDuplicate() {
       </div>
 
       <DeckView
+        :deck-id="deckId"
         :deck="deck"
         :archetype-names="archetypeNames"
+        :is-own-deck="isOwner"
       />
 
       <div

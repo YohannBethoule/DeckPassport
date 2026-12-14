@@ -2,9 +2,11 @@
 import type { InsertDeckWithCommander } from '#shared/schemas/deck'
 
 const props = withDefaults(defineProps<{
+  deckId: number
   deck: InsertDeckWithCommander
   archetypeNames?: string[]
   compact?: boolean
+  isOwnDeck?: boolean
 }>(), {
   compact: false
 })
@@ -94,6 +96,18 @@ const fontScale = computed(() => {
   }
   return scale * sizeMultiplier.value
 })
+
+const isFavorite = ref(props.deck.isFavorite)
+
+async function toggleFavorite() {
+  isFavorite.value = !isFavorite.value
+  await $fetch(`/api/deck/${props.deckId}/favorite`, {
+    method: 'PUT',
+    query: {
+      isFavorite: isFavorite.value
+    }
+  })
+}
 </script>
 
 <template>
@@ -148,6 +162,17 @@ const fontScale = computed(() => {
                 :key="color"
                 :class="compact ? 'size-3' : 'size-5'"
               />
+              <button
+                v-if="isOwnDeck"
+                class="ml-auto cursor-pointer"
+                @click.prevent.stop="toggleFavorite"
+              >
+                <UIcon
+                  :name="isFavorite ? 'i-heroicons-star-solid' : 'i-heroicons-star'"
+                  class="size-6 ml-auto"
+                  :class="isFavorite ? 'text-yellow-400' : 'text-gray-400'"
+                />
+              </button>
             </div>
             <h2
               class="font-bold leading-tight mt-1"

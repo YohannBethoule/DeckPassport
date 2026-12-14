@@ -10,6 +10,7 @@ type RawDeck = {
   coreCards: CoreCard[] | null
   deckListUrl: string | null
   isPrivate: boolean
+  isFavorite: boolean
   commander: { id: number, name: string, imageUrl: string | null, colors: string[] }
   partnerCommander: { id: number, name: string, imageUrl: string | null, colors: string[] } | null
   background: { id: number, name: string, imageUrl: string | null, colors: string[] } | null
@@ -49,6 +50,7 @@ export function toDeckView(d: RawDeck): { deck: InsertDeckWithCommander, archety
       coreCards: d.coreCards ?? [],
       deckListUrl: d.deckListUrl ?? '',
       isPrivate: d.isPrivate,
+      isFavorite: d.isFavorite,
       partnerCommanderName: d.partnerCommander?.name,
       partnerImageUrl: partnerPrintUri ?? d.partnerCommander?.imageUrl ?? undefined,
       partnerDefaultImageUrl: partnerPrintUri ? (d.partnerCommander?.imageUrl ?? undefined) : undefined,

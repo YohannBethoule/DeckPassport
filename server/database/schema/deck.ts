@@ -19,6 +19,7 @@ export const decks = pgTable('decks', {
   coreCards: jsonb('core_cards').$type<{ name: string, imageUrl: string }[]>(),
   deckListUrl: text('deck_list_url'),
   isPrivate: boolean('is_private').default(false).notNull(),
+  isFavorite: boolean('is_favorite').default(false).notNull(),
   createdAt: timestamp('created_at').defaultNow().notNull(),
   updatedAt: timestamp('updated_at').defaultNow().notNull()
 }, table => [

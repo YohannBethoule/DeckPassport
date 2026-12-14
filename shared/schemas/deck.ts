@@ -17,7 +17,8 @@ export const insertDeckSchema = z.object({
   winCondition: z.string().min(1, 'Win condition is required').max(DESCRIPTION_MAX_LENGTH, 'Win conditions must not exceed 200 characters'),
   coreCards: z.array(coreCardSchema).max(MAX_CORE_CARDS, `You can select up to ${MAX_CORE_CARDS} core cards`).optional(),
   deckListUrl: z.union([z.url('Must be a valid URL'), z.literal('')]).optional(),
-  isPrivate: z.boolean().default(false)
+  isPrivate: z.boolean().default(false),
+  isFavorite: z.boolean().default(false)
 })
 
 export const selectDeckSchema = z.object({
@@ -30,6 +31,7 @@ export const selectDeckSchema = z.object({
   coreCards: z.array(coreCardSchema).nullable(),
   deckListUrl: z.string().nullable(),
   isPrivate: z.boolean(),
+  isFavorite: z.boolean(),
   createdAt: z.date(),
   updatedAt: z.date()
 })

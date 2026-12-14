@@ -14,6 +14,7 @@ const props = defineProps<{
   status: string
   emptyMessage?: string
   emptyButtonLabel?: string
+  isOwnList?: boolean
 }>()
 
 const page = defineModel<number>('page', { required: true })
@@ -45,8 +46,10 @@ function prevPage() {
       class="hover:opacity-80 transition-opacity h-full"
     >
       <DeckView
+        :deck-id="item.id"
         :deck="item.deck"
         :archetype-names="item.archetypeNames"
+        :is-own-deck="isOwnList"
         compact
       />
     </NuxtLink>

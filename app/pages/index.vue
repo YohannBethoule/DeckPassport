@@ -66,6 +66,7 @@ const latestDecks = computed(() => {
           class="hover:opacity-80 transition-opacity h-full"
         >
           <DeckView
+            :deck-id="item.id"
             :deck="item.deck"
             :archetype-names="item.archetypeNames"
             compact

@@ -177,11 +177,15 @@ async function executeSearch(params: SearchParams, where: SQL | undefined) {
   const column = sortColumns[params.sort]
   const orderByFn = params.order === 'asc' ? asc : desc
   const offset = (params.page - 1) * params.size
+  let orderBy = [orderByFn(column)]
+  if (params.userId) {
+    orderBy = [desc(decks.isFavorite), ...orderBy]
+  }
 
   const [items, countResult] = await Promise.all([
     db.query.decks.findMany({
       where,
-      orderBy: [orderByFn(column)],
+      orderBy,
       limit: params.size,
       offset,
       with: {
