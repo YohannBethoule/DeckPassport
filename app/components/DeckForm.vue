@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { ref } from 'vue'
 import { DESCRIPTION_MAX_LENGTH, type InsertDeckWithCommander } from '#shared/schemas/deck'
 import { insertDeckWithCommanderFormSchema } from '#shared/schemas/deck'
 import { type ChromaticColor, CHROMATIC_COLORS, type ManaColor } from '#shared/schemas/commander'
@@ -14,7 +15,7 @@ const props = withDefaults(defineProps<{
 const { useSession } = useAuth()
 const session = useSession()
 
-const form = reactive({
+const form = ref({
   commanderName: props.initialValues?.commanderName ?? '',
   title: props.initialValues?.title ?? '',
   imageUrl: props.initialValues?.imageUrl ?? '',
@@ -45,13 +46,14 @@ const partnerMode = ref<PartnerMode>(
       : false
 )
 
-const { searchCommanders, searchBackgrounds } = useScryfall()
+const { searchCommanders } = useScryfall()
+const { searchCommanders: searchPartnerCommanders, searchBackgrounds } = useScryfall()
 
 const deckColorIdentity = computed(() => {
   const allColors = [
-    ...form.colors,
-    ...(form.partnerColors ?? []),
-    ...(form.backgroundColors ?? [])
+    ...form.value.colors,
+    ...(form.value.partnerColors ?? []),
+    ...(form.value.backgroundColors ?? [])
   ]
   return [...new Set(allColors)]
 })
@@ -60,7 +62,7 @@ function updateCommanderColors(mainCard: ScryfallCard | null) {
   const colors = mainCard?.color_identity.filter(
     (c): c is ChromaticColor => (CHROMATIC_COLORS as readonly string[]).includes(c)
   ) ?? []
-  form.colors = colors.length ? colors : ['C']
+  form.value.colors = colors.length ? colors : ['C']
 }
 
 function getDefaultTitle(mainCard: ScryfallCard | null, partnerCard: ScryfallCard | null) {
@@ -72,8 +74,8 @@ function getDefaultTitle(mainCard: ScryfallCard | null, partnerCard: ScryfallCar
 }
 
 function updateTitleIfDefault(previousDefault: string, mainCard: ScryfallCard | null, partnerCard: ScryfallCard | null) {
-  if (!form.title || form.title === previousDefault) {
-    form.title = getDefaultTitle(mainCard, partnerCard)
+  if (!form.value.title || form.value.title === previousDefault) {
+    form.value.title = getDefaultTitle(mainCard, partnerCard)
   }
 }
 
@@ -82,8 +84,8 @@ const commander = useCardSearch({
   onSelect(card, imageUrl) {
     const prevDefault = getDefaultTitle(commander.selectedCard.value, partner.selectedCard.value)
     if (imageUrl) {
-      form.imageUrl = imageUrl
-      form.commanderDefaultImageUrl = imageUrl
+      form.value.imageUrl = imageUrl
+      form.value.commanderDefaultImageUrl = imageUrl
     }
     updateCommanderColors(card)
     updateTitleIfDefault(prevDefault, card, partner.selectedCard.value)
@@ -92,34 +94,34 @@ const commander = useCardSearch({
 
 const partner = useCardSearch({
   searchFn: (query: string) => {
-    const search = partnerMode.value === BACKGROUND ? searchBackgrounds : searchCommanders
+    const search = partnerMode.value === BACKGROUND ? searchBackgrounds : searchPartnerCommanders
     return search(query)
   },
   onSelect(card, imageUrl) {
     const prevDefault = getDefaultTitle(commander.selectedCard.value, null)
     if (partnerMode.value === BACKGROUND) {
-      form.backgroundName = card.name
+      form.value.backgroundName = card.name
       if (imageUrl) {
-        form.backgroundImageUrl = imageUrl
-        form.backgroundDefaultImageUrl = imageUrl
+        form.value.backgroundImageUrl = imageUrl
+        form.value.backgroundDefaultImageUrl = imageUrl
       }
-      form.backgroundColors = card.color_identity.filter(
+      form.value.backgroundColors = card.color_identity.filter(
         (c): c is ChromaticColor => (CHROMATIC_COLORS as readonly string[]).includes(c)
       )
-      if (!form.backgroundColors.length) {
-        form.backgroundColors = ['C']
+      if (!form.value.backgroundColors.length) {
+        form.value.backgroundColors = ['C']
       }
     } else {
-      form.partnerCommanderName = card.name
+      form.value.partnerCommanderName = card.name
       if (imageUrl) {
-        form.partnerImageUrl = imageUrl
-        form.partnerDefaultImageUrl = imageUrl
+        form.value.partnerImageUrl = imageUrl
+        form.value.partnerDefaultImageUrl = imageUrl
       }
-      form.partnerColors = card.color_identity.filter(
+      form.value.partnerColors = card.color_identity.filter(
         (c): c is ChromaticColor => (CHROMATIC_COLORS as readonly string[]).includes(c)
       )
-      if (!form.partnerColors.length) {
-        form.partnerColors = ['C']
+      if (!form.value.partnerColors.length) {
+        form.value.partnerColors = ['C']
       }
     }
     updateTitleIfDefault(prevDefault, commander.selectedCard.value, card)
@@ -128,31 +130,31 @@ const partner = useCardSearch({
 
 function onCommanderPrintSelect(print: ScryfallCard) {
   const imageUrl = commander.selectPrint(print)
-  if (imageUrl) form.imageUrl = imageUrl
+  if (imageUrl) form.value.imageUrl = imageUrl
 }
 
 function onPartnerPrintSelect(print: ScryfallCard) {
   const imageUrl = partner.selectPrint(print)
   if (!imageUrl) return
   if (partnerMode.value === BACKGROUND) {
-    form.backgroundImageUrl = imageUrl
+    form.value.backgroundImageUrl = imageUrl
   } else {
-    form.partnerImageUrl = imageUrl
+    form.value.partnerImageUrl = imageUrl
   }
 }
 
 function onCommanderFlip() {
   const imageUrl = commander.flip()
-  if (imageUrl) form.imageUrl = imageUrl
+  if (imageUrl) form.value.imageUrl = imageUrl
 }
 
 function onPartnerFlip() {
   const imageUrl = partner.flip()
   if (!imageUrl) return
   if (partnerMode.value === BACKGROUND) {
-    form.backgroundImageUrl = imageUrl
+    form.value.backgroundImageUrl = imageUrl
   } else {
-    form.partnerImageUrl = imageUrl
+    form.value.partnerImageUrl = imageUrl
   }
 }
 
@@ -173,14 +175,14 @@ if (props.initialValues) {
 function onTogglePartner(mode: 'partner' | 'background') {
   const prevDefault = getDefaultTitle(commander.selectedCard.value, partner.selectedCard.value)
   partner.clear()
-  form.partnerCommanderName = undefined
-  form.partnerImageUrl = undefined
-  form.partnerColors = undefined
-  form.partnerDefaultImageUrl = undefined
-  form.backgroundName = undefined
-  form.backgroundImageUrl = undefined
-  form.backgroundColors = undefined
-  form.backgroundDefaultImageUrl = undefined
+  form.value.partnerCommanderName = undefined
+  form.value.partnerImageUrl = undefined
+  form.value.partnerColors = undefined
+  form.value.partnerDefaultImageUrl = undefined
+  form.value.backgroundName = undefined
+  form.value.backgroundImageUrl = undefined
+  form.value.backgroundColors = undefined
+  form.value.backgroundDefaultImageUrl = undefined
   updateTitleIfDefault(prevDefault, commander.selectedCard.value, null)
   if (partnerMode.value === mode) {
     partnerMode.value = false
@@ -201,7 +203,7 @@ const { data: archetypeOptions } = await useFetch('/api/archetypes', {
 
 const secondArchetypeOptions = computed(() => {
   if (!archetypeOptions.value) return []
-  return archetypeOptions.value.filter(a => a.value !== form.archetypes[0])
+  return archetypeOptions.value.filter(a => a.value !== form.value.archetypes[0])
 })
 
 const submitting = ref(false)
@@ -212,7 +214,7 @@ const emit = defineEmits<{
 
 function onSubmit() {
   submitting.value = true
-  emit('submit', { ...form } as InsertDeckWithCommander)
+  emit('submit', { ...form.value } as InsertDeckWithCommander)
 }
 </script>
 
@@ -229,6 +231,7 @@ function onSubmit() {
       name="commanderName"
       placeholder="e.g. Atraxa, Praetors' Voice"
       :search-results="commander.searchResults.value"
+      :errors="commander.errors"
       :prints="commander.prints.value"
       :loading-prints="commander.loadingPrints.value"
       :selected-image-url="form.imageUrl"
@@ -252,6 +255,7 @@ function onSubmit() {
         name="partnerCommanderName"
         placeholder="e.g. Tymna the Weaver"
         :search-results="partner.searchResults.value"
+        :errors="partner.errors"
         :prints="partner.prints.value"
         :loading-prints="partner.loadingPrints.value"
         :selected-image-url="form.partnerImageUrl"
@@ -271,6 +275,7 @@ function onSubmit() {
         name="backgroundName"
         placeholder="e.g. Far Traveler"
         :search-results="partner.searchResults.value"
+        :errors="partner.errors"
         :prints="partner.prints.value"
         :loading-prints="partner.loadingPrints.value"
         :selected-image-url="form.backgroundImageUrl"

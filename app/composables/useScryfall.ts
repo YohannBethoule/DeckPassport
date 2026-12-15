@@ -56,27 +56,45 @@ interface SearchResponse {
 }
 
 const SCRYFALL_API = 'https://api.scryfall.com'
+const SCRYFALL_REQUEST_TIMEOUT_MS = 5000
+
+function fetchScryfall<T>(url: string, query: Record<string, string>) {
+  return $fetch<T>(url, {
+    query,
+    signal: AbortSignal.timeout(SCRYFALL_REQUEST_TIMEOUT_MS)
+  })
+}
+
+function isNotFound(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'statusCode' in error && error.statusCode === 404
+}
 
 function debouncedSearch(filter: string) {
-  let timer: ReturnType<typeof setTimeout> | null = null
+  let cancelPending: (() => void) | undefined
 
   return async (query: string): Promise<ScryfallCard[]> => {
+    cancelPending?.()
     if (query.length < 2) return []
 
-    if (timer) clearTimeout(timer)
-
-    return new Promise((resolve) => {
-      timer = setTimeout(async () => {
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(async () => {
+        cancelPending = undefined
         try {
-          const response = await $fetch<SearchResponse>(
+          const response = await fetchScryfall<SearchResponse>(
             `${SCRYFALL_API}/cards/search`,
-            { query: { q: `${query} ${filter}`, order: 'name' } }
+            { q: `${query} ${filter}`, order: 'name' }
           )
           resolve(response.data)
-        } catch {
-          resolve([])
+        } catch (error) {
+          if (isNotFound(error)) resolve([])
+          else reject(error)
         }
       }, 300)
+      cancelPending = () => {
+        clearTimeout(timer)
+        cancelPending = undefined
+        resolve([])
+      }
     })
   }
 }
@@ -87,32 +105,34 @@ export function useScryfall() {
 
   const debouncedCardSearch = debouncedSearch('')
 
-  function searchCards(query: string, colorIdentity: string[]): Promise<ScryfallCard[]> {
+  async function searchCards(query: string, colorIdentity: string[]): Promise<ScryfallCard[]> {
     const colors = colorIdentity.filter(c => c !== 'C').join('')
     const colorFilter = colors.length ? `id<=${colors}` : 'id<=C'
-    return debouncedCardSearch(`${colorFilter} legal:commander ${query}`)
+    try {
+      return await debouncedCardSearch(`${colorFilter} legal:commander ${query}`)
+    } catch {
+      return []
+    }
   }
 
   async function fetchCardByName(name: string): Promise<ScryfallCard | null> {
     try {
-      return await $fetch<ScryfallCard>(
+      return await fetchScryfall<ScryfallCard>(
         `${SCRYFALL_API}/cards/named`,
-        { query: { exact: name } }
+        { exact: name }
       )
-    } catch {
-      return null
+    } catch (error) {
+      if (isNotFound(error)) return null
+      throw error
     }
   }
 
   async function fetchPrints(printsSearchUri: string): Promise<ScryfallCard[]> {
-    try {
-      const response = await $fetch<SearchResponse>(printsSearchUri, {
-        query: { unique: 'prints', order: 'released' }
-      })
-      return response.data
-    } catch {
-      return []
-    }
+    const response = await fetchScryfall<SearchResponse>(printsSearchUri, {
+      unique: 'prints',
+      order: 'released'
+    })
+    return response.data
   }
 
   return { searchCommanders, searchBackgrounds, searchCards, fetchCardByName, fetchPrints }

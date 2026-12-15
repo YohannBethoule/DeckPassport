@@ -12,42 +12,30 @@ const emit = defineEmits<{
   'update:modelValue': [value: CoreCard[]]
 }>()
 
-const { searchCards, fetchPrints } = useScryfall()
+const { searchCards } = useScryfall()
 
 const searchTerm = ref('')
-const searchResults = ref<ScryfallCard[]>([])
-const pendingCard = ref<ScryfallCard | null>(null)
 const pendingImageUrl = ref<string | undefined>()
-const prints = ref<ScryfallCard[]>([])
-const loadingPrints = ref(false)
+
+const cardSearch = useCardSearch({
+  searchFn: query => query.length < 2 ? Promise.resolve([]) : searchCards(query, props.colorIdentity),
+  onSelect(_card, imageUrl) {
+    pendingImageUrl.value = imageUrl
+    searchTerm.value = ''
+  }
+})
+const { selectedCard: pendingCard, searchResults, prints, loadingPrints } = cardSearch
 
 const canAdd = computed(() => props.modelValue.length < MAX_CORE_CARDS)
 
-async function onSearch(query: string) {
+function onSearch(query: string) {
   searchTerm.value = query
-  if (query.length < 2) {
-    searchResults.value = []
-    return
-  }
-  searchResults.value = await searchCards(query, props.colorIdentity)
+  return cardSearch.onSearch(query)
 }
 
-async function onSelect(name: string) {
-  if (!name || !canAdd.value) return
-  const card = searchResults.value.find(c => c.name === name)
-  if (!card) return
-
-  pendingCard.value = card
-  pendingImageUrl.value = getCardImageUri(card)
-  searchResults.value = []
-  searchTerm.value = ''
-
-  prints.value = []
-  if (card.prints_search_uri) {
-    loadingPrints.value = true
-    prints.value = await fetchPrints(card.prints_search_uri)
-    loadingPrints.value = false
-  }
+function onSelect(name: string) {
+  if (!canAdd.value) return
+  return cardSearch.onCardSelect(name)
 }
 
 function onSelectPrint(print: ScryfallCard) {
@@ -66,10 +54,8 @@ function confirmAdd() {
 }
 
 function clearPending() {
-  pendingCard.value = null
+  cardSearch.clear()
   pendingImageUrl.value = undefined
-  prints.value = []
-  loadingPrints.value = false
 }
 
 function onRemove(index: number) {

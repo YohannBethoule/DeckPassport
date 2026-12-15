@@ -23,6 +23,12 @@ const proxiedSecondaryImageUrl = computed(() => {
 })
 
 const hasSecondary = computed(() => !!secondaryName.value)
+const commanderImage = useTemplateRef('commanderImage')
+const secondaryImage = useTemplateRef('secondaryImage')
+const commanderImagesFailed = useCommanderArtwork(commanderImage, secondaryImage)
+
+defineExpose({ commanderImagesFailed })
+
 const hasCoreCards = computed(() => !!(props.deck.coreCards?.length))
 
 const proxiedCoreCards = computed(() => {
@@ -115,18 +121,20 @@ const fontScale = computed(() => {
           class="image-stack"
           :class="{ 'image-stack--duo': hasSecondary }"
         >
-          <img
+          <ScryfallImage
             v-if="proxiedSecondaryImageUrl"
+            ref="secondaryImage"
             :src="proxiedSecondaryImageUrl"
             :alt="secondaryName"
             class="image image--partner"
-          >
-          <img
+          />
+          <ScryfallImage
+            ref="commanderImage"
             :src="proxiedImageUrl"
             :alt="deck.commanderName"
             class="image"
             :class="{ 'image--main': hasSecondary }"
-          >
+          />
         </div>
         <div
           v-if="options?.showDeckLink && qrDataUrl"
