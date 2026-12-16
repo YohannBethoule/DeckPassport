@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
-import { db } from '../../database'
 import { requireAuth } from '../../utils/auth'
-import { checkDeckOwnership, findOrCreateCommander, findOrCreateBackground, updateArchetypes, updatePrints } from '../../utils/deck'
+import { checkDeckOwnership, resolveDeckCards, updateArchetypes, updatePrints } from '../../utils/deck'
+import { withPlayerTitleUpdate } from '../../utils/playerTitle'
 import { decks } from '#server/database/schema'
 import { insertDeckWithCommanderSchema } from '#shared/schemas/deck'
 
@@ -16,34 +16,24 @@ export default defineEventHandler(async (event) => {
 
   await checkDeckOwnership(id, user.id)
 
-  const { commander, commanderPrintUri, partner, partnerPrintUri, background, backgroundPrintUri, archetypes, deck } = await readValidatedBody(event, body => insertDeckWithCommanderSchema.parseAsync(body))
+  const input = await readValidatedBody(event, body => insertDeckWithCommanderSchema.parseAsync(body))
+  const { archetypes, deck } = input
 
-  const commanderId = await findOrCreateCommander(commander)
-  const partnerCommanderId = partner ? await findOrCreateCommander(partner) : null
-  const backgroundId = background ? await findOrCreateBackground(background) : null
+  const { cardIds, prints } = await resolveDeckCards(input)
 
-  await updateDeck(id, deck, commanderId, partnerCommanderId, backgroundId)
-  await updateArchetypes(id, archetypes)
-  await updatePrints(id, commanderId, commanderPrintUri, commander.imageUrl, partnerCommanderId, partnerPrintUri, partner?.imageUrl, backgroundId, backgroundPrintUri, background?.imageUrl)
-
-  return id
-})
-
-async function updateDeck(
-  id: number,
-  deck: { bracket: number, [key: string]: unknown },
-  commanderId: number,
-  partnerCommanderId: number | null,
-  backgroundId: number | null
-) {
-  await db.update(decks)
-    .set({
+  return withPlayerTitleUpdate(user.id, async (tx) => {
+    const [updated] = await tx.update(decks).set({
       ...deck,
       bracketId: deck.bracket,
-      commanderId,
-      partnerCommanderId,
-      backgroundId,
+      ...cardIds,
       updatedAt: new Date()
     })
-    .where(eq(decks.id, id))
-}
+      .where(eq(decks.id, id))
+      .returning({ id: decks.id })
+    if (!updated) throw createError({ statusCode: 404, statusMessage: 'Deck not found' })
+
+    await updateArchetypes(tx, id, archetypes)
+    await updatePrints(tx, id, prints)
+    return id
+  })
+})

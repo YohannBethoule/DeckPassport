@@ -12,6 +12,8 @@
     "typecheck": "nuxt typecheck",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
+    "db:backfill-commanders": "npx tsx server/database/backfillCommanders.ts",
+    "db:backfill-player-titles": "npx tsx server/database/backfillPlayerTitles.ts",
     "db:seed": "npx tsx server/database/seed.ts"
   },
   "dependencies": {
@@ -38,6 +40,7 @@
   },
   "devDependencies": {
     "@nuxt/eslint": "^1.15.2",
+    "@streamparser/json-node": "0.0.26",
     "dotenv": "^17.3.1",
     "drizzle-kit": "^0.31.9",
     "eslint": "^10.0.2",

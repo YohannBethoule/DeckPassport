@@ -51,6 +51,7 @@ async function handleFriendshipAction(action: 'add' | 'accept' | 'reject' | 'can
 }
 
 const { data: profile, error, refresh: refreshProfile } = await useFetch(`/api/user/${profileId}`)
+const titleTooltipOpen = ref(false)
 
 const isEditingName = ref(false)
 const editedName = ref('')
@@ -144,7 +145,7 @@ useSeoMeta({
 
 <template>
   <UContainer>
-    <div class="flex items-center gap-4 py-8">
+    <div class="grid grid-cols-[auto_1fr_auto] items-center gap-x-4 py-8">
       <UAvatar
         :src="profile?.image ?? undefined"
         :alt="profile?.name ?? 'User'"
@@ -197,19 +198,39 @@ useSeoMeta({
           />
         </div>
         <p
+          v-if="profile?.playerTitle"
+          class="flex items-center gap-1 text-sm font-medium text-primary"
+        >
+          {{ profile.playerTitle }}
+          <UTooltip
+            v-if="profile.playerTitleLabel"
+            v-model:open="titleTooltipOpen"
+            :text="profile.playerTitleLabel"
+            :ui="{ content: 'h-auto max-w-xs py-2', text: 'whitespace-normal' }"
+            disable-closing-trigger
+          >
+            <UButton
+              icon="i-lucide-info"
+              aria-label="About this player title"
+              color="neutral"
+              variant="link"
+              size="xs"
+              class="-my-1 p-1.5"
+              @click="titleTooltipOpen = !titleTooltipOpen"
+            />
+          </UTooltip>
+        </p>
+        <p
           v-if="nameError"
           class="text-sm text-red-500 mt-1"
         >
           {{ nameError }}
         </p>
-        <p class="text-sm text-muted">
-          Member since {{ memberSince }}
-        </p>
       </div>
 
       <div
         v-if="!isOwnProfile"
-        class="ml-auto"
+        class="col-start-3 row-start-1"
       >
         <FriendshipButton
           :status="friendshipStatus.status"
@@ -221,6 +242,9 @@ useSeoMeta({
           @remove="handleFriendshipAction('remove')"
         />
       </div>
+      <p class="col-start-2 col-end-4 mt-2 text-sm text-muted">
+        Member since {{ memberSince }}
+      </p>
     </div>
 
     <USeparator />

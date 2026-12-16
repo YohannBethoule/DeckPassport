@@ -1,6 +1,10 @@
 import { eq } from 'drizzle-orm'
-import { db } from '../database'
+import { db, type DbTransaction } from '../database'
 import { backgrounds, commanders, decks, decksToArchetypes, decksToCommanderPrints, decksToBackgroundPrints } from '#server/database/schema'
+import { updateCommanderMetadata } from './commanderMetadata'
+import { getEdhrecCommanderRanks } from './edhrec'
+import { getOriginalPrintingIsUniversesBeyond } from './scryfall'
+import type { insertDeckWithCommanderSchema } from '#shared/schemas/deck'
 
 export async function findOrCreateCommander(commander: { name: string, imageUrl?: string, colors: string[] }) {
   const [existing] = await db.select()
@@ -8,15 +12,18 @@ export async function findOrCreateCommander(commander: { name: string, imageUrl?
     .where(eq(commanders.name, commander.name))
     .limit(1)
 
-  if (existing) return existing.id
-
-  const [created] = await db.insert(commanders).values({
+  const record = existing ?? (await db.insert(commanders).values({
     name: commander.name,
     imageUrl: commander.imageUrl ?? null,
     colors: commander.colors
-  }).returning({ id: commanders.id })
-
-  return created!.id
+  }).returning())[0]
+  if (!record) throw new Error('Commander creation failed')
+  const [ranks, originalPrintingFlag] = await Promise.all([
+    getEdhrecCommanderRanks(),
+    record.isUniversesBeyond ?? getOriginalPrintingIsUniversesBeyond(record.name)
+  ])
+  await updateCommanderMetadata(record, ranks, originalPrintingFlag)
+  return record.id
 }
 
 export async function findOrCreateBackground(background: { name: string, imageUrl?: string, colors: string[] }) {
@@ -36,10 +43,10 @@ export async function findOrCreateBackground(background: { name: string, imageUr
   return created!.id
 }
 
-export async function updateArchetypes(deckId: number, archetypes: number[]) {
-  await db.delete(decksToArchetypes).where(eq(decksToArchetypes.deckId, deckId))
+export async function updateArchetypes(tx: DbTransaction, deckId: number, archetypes: number[]) {
+  await tx.delete(decksToArchetypes).where(eq(decksToArchetypes.deckId, deckId))
   if (archetypes.length > 0) {
-    await db.insert(decksToArchetypes).values(
+    await tx.insert(decksToArchetypes).values(
       archetypes.map((archetypeId, index) => ({
         deckId,
         archetypeId,
@@ -49,38 +56,52 @@ export async function updateArchetypes(deckId: number, archetypes: number[]) {
   }
 }
 
-export async function updatePrints(
-  deckId: number,
-  commanderId: number,
-  commanderPrintUri: string | undefined,
-  commanderImageUrl: string | undefined,
-  partnerCommanderId: number | null,
-  partnerPrintUri: string | undefined,
-  partnerImageUrl: string | undefined,
-  backgroundId: number | null,
-  backgroundPrintUri: string | undefined,
-  backgroundImageUrl: string | undefined
-) {
-  await db.delete(decksToCommanderPrints).where(eq(decksToCommanderPrints.deckId, deckId))
+interface CardPrint {
+  id: number
+  printUri?: string
+  imageUrl?: string
+}
+
+interface DeckPrints {
+  commander: CardPrint
+  partner?: CardPrint
+  background?: CardPrint
+}
+
+export async function resolveDeckCards(input: ReturnType<typeof insertDeckWithCommanderSchema.parse>) {
+  const { commander, partner, background } = input
+  const commanderId = await findOrCreateCommander(commander)
+  const partnerCommanderId = partner ? await findOrCreateCommander(partner) : null
+  const backgroundId = background ? await findOrCreateBackground(background) : null
+
+  const prints: DeckPrints = {
+    commander: { id: commanderId, printUri: input.commanderPrintUri, imageUrl: commander.imageUrl },
+    partner: partnerCommanderId ? { id: partnerCommanderId, printUri: input.partnerPrintUri, imageUrl: partner?.imageUrl } : undefined,
+    background: backgroundId ? { id: backgroundId, printUri: input.backgroundPrintUri, imageUrl: background?.imageUrl } : undefined
+  }
+  return { cardIds: { commanderId, partnerCommanderId, backgroundId }, prints }
+}
+
+export async function updatePrints(tx: DbTransaction, deckId: number, { commander, partner, background }: DeckPrints) {
+  await tx.delete(decksToCommanderPrints).where(eq(decksToCommanderPrints.deckId, deckId))
   const printEntries: { deckId: number, commanderId: number, commanderPrintUri: string }[] = []
 
-  if (commanderPrintUri && commanderPrintUri !== commanderImageUrl) {
-    printEntries.push({ deckId, commanderId, commanderPrintUri })
-  }
-  if (partnerCommanderId && partnerPrintUri && partnerPrintUri !== partnerImageUrl) {
-    printEntries.push({ deckId, commanderId: partnerCommanderId, commanderPrintUri: partnerPrintUri })
+  for (const card of [commander, partner]) {
+    if (card?.printUri && card.printUri !== card.imageUrl) {
+      printEntries.push({ deckId, commanderId: card.id, commanderPrintUri: card.printUri })
+    }
   }
 
   if (printEntries.length > 0) {
-    await db.insert(decksToCommanderPrints).values(printEntries)
+    await tx.insert(decksToCommanderPrints).values(printEntries)
   }
 
-  await db.delete(decksToBackgroundPrints).where(eq(decksToBackgroundPrints.deckId, deckId))
-  if (backgroundId && backgroundPrintUri && backgroundPrintUri !== backgroundImageUrl) {
-    await db.insert(decksToBackgroundPrints).values({
+  await tx.delete(decksToBackgroundPrints).where(eq(decksToBackgroundPrints.deckId, deckId))
+  if (background?.printUri && background.printUri !== background.imageUrl) {
+    await tx.insert(decksToBackgroundPrints).values({
       deckId,
-      backgroundId,
-      backgroundPrintUri
+      backgroundId: background.id,
+      backgroundPrintUri: background.printUri
     })
   }
 }

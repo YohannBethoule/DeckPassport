@@ -1,7 +1,7 @@
 import { eq } from 'drizzle-orm'
-import { db } from '../../database'
 import { requireAuth } from '../../utils/auth'
 import { checkDeckOwnership } from '../../utils/deck'
+import { withPlayerTitleUpdate } from '../../utils/playerTitle'
 import { decks } from '#server/database/schema'
 
 export default defineEventHandler(async (event) => {
@@ -15,7 +15,9 @@ export default defineEventHandler(async (event) => {
 
   await checkDeckOwnership(id, user.id)
 
-  await db.delete(decks).where(eq(decks.id, id))
+  await withPlayerTitleUpdate(user.id, async (tx) => {
+    await tx.delete(decks).where(eq(decks.id, id))
+  })
 
   return { success: true }
 })

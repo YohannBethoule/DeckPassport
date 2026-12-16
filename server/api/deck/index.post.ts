@@ -1,11 +1,12 @@
-import { db } from '../../database'
 import { auth } from '../../utils/auth'
-import { findOrCreateCommander, findOrCreateBackground, updateArchetypes, updatePrints } from '../../utils/deck'
+import { resolveDeckCards, updateArchetypes, updatePrints } from '../../utils/deck'
+import { withPlayerTitleUpdate } from '../../utils/playerTitle'
 import { decks } from '#server/database/schema'
 import { insertDeckWithCommanderSchema } from '#shared/schemas/deck'
 
 export default defineEventHandler(async (event) => {
-  const { commander, commanderPrintUri, partner, partnerPrintUri, background, backgroundPrintUri, archetypes, deck } = await readValidatedBody(event, body => insertDeckWithCommanderSchema.parseAsync(body))
+  const input = await readValidatedBody(event, body => insertDeckWithCommanderSchema.parseAsync(body))
+  const { archetypes, deck } = input
 
   // Get user session if authenticated
   const session = await auth.api.getSession({
@@ -13,23 +14,21 @@ export default defineEventHandler(async (event) => {
   }).catch(() => null)
   const userId = session?.user?.id ?? null
 
-  const commanderId = await findOrCreateCommander(commander)
-  const partnerCommanderId = partner ? await findOrCreateCommander(partner) : null
-  const backgroundId = background ? await findOrCreateBackground(background) : null
+  const { cardIds, prints } = await resolveDeckCards(input)
 
-  const [created] = await db.insert(decks).values({
-    ...deck,
-    bracketId: deck.bracket,
-    commanderId,
-    partnerCommanderId,
-    backgroundId,
-    userId
-  }).returning({ id: decks.id })
+  return withPlayerTitleUpdate(userId, async (tx) => {
+    const [created] = await tx.insert(decks).values({
+      ...deck,
+      bracketId: deck.bracket,
+      ...cardIds,
+      userId
+    }).returning({ id: decks.id })
 
-  const deckId = created!.id
+    const deckId = created!.id
 
-  await updateArchetypes(deckId, archetypes)
-  await updatePrints(deckId, commanderId, commanderPrintUri, commander.imageUrl, partnerCommanderId, partnerPrintUri, partner?.imageUrl, backgroundId, backgroundPrintUri, background?.imageUrl)
+    await updateArchetypes(tx, deckId, archetypes)
+    await updatePrints(tx, deckId, prints)
 
-  return deckId
+    return deckId
+  })
 })
