@@ -22,6 +22,9 @@ const colorComponents: Record<string, ReturnType<typeof resolveComponent>> = {
 
 const secondaryImageUrl = computed(() => props.deck.partnerImageUrl ?? props.deck.backgroundImageUrl)
 const secondaryName = computed(() => props.deck.partnerCommanderName ?? props.deck.backgroundName)
+const commanderImage = useTemplateRef('commanderImage')
+const secondaryImage = useTemplateRef('secondaryImage')
+const commanderImagesFailed = useCommanderArtwork(commanderImage, secondaryImage)
 
 function lerp(min: number, max: number, t: number) {
   return min + (max - min) * Math.min(Math.max(t, 0), 1)
@@ -121,19 +124,28 @@ async function toggleFavorite() {
             secondaryImageUrl ? (compact ? 'mt-4 ml-3' : 'mt-10 ml-8') : ''
           ]"
         >
-          <img
+          <ScryfallImage
             v-if="secondaryImageUrl"
+            ref="secondaryImage"
             :src="secondaryImageUrl"
             :alt="secondaryName"
             class="absolute rounded-xl w-full"
             :class="compact ? '-top-5' : '-top-12'"
-          >
-          <img
+          />
+          <ScryfallImage
+            ref="commanderImage"
             :src="deck.imageUrl"
             :alt="deck.commanderName"
             class="rounded-xl w-full"
             :class="secondaryImageUrl ? (compact ? 'relative -left-4' : 'relative -left-10') : ''"
+          />
+          <p
+            v-if="commanderImagesFailed"
+            class="relative mt-2 text-sm text-error"
+            role="alert"
           >
+            Could not load commander artwork from Scryfall. Try again in a moment.
+          </p>
         </div>
 
         <div

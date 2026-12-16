@@ -16,7 +16,7 @@ const exportOptions = ref<ExportOptions>({
   showDeckLink: true
 })
 
-const exportComponent = ref<{ $el: HTMLElement } | null>(null)
+const exportComponent = ref<{ $el: HTMLElement, commanderImagesFailed: boolean } | null>(null)
 const exportRef = computed(() => exportComponent.value?.$el ?? null)
 const { download, loading } = useDownloadCard(exportRef)
 </script>
@@ -38,6 +38,14 @@ const { download, loading } = useDownloadCard(exportRef)
           <span class="text-sm">Show QR code to deck list</span>
           <USwitch v-model="exportOptions.showDeckLink" />
         </div>
+
+        <p
+          v-if="exportComponent?.commanderImagesFailed"
+          class="text-sm text-error"
+          role="alert"
+        >
+          Could not load commander artwork from Scryfall for the download. Try again in a moment.
+        </p>
 
         <div class="flex justify-end gap-2 pt-2">
           <UButton
