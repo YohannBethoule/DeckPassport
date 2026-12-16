@@ -11,7 +11,7 @@ export const coreCardSchema = z.object({
 
 export const insertDeckSchema = z.object({
   title: z.string().min(1, 'Title is required'),
-  bracket: z.number().int().min(1, 'Bracket must be between 1 and 5').max(5, 'Bracket must be between 1 and 5'),
+  bracket: z.number().int().min(1, 'Bracket must be between 1 and 6').max(6, 'Bracket must be between 1 and 6'),
   archetypes: z.array(z.number().int()).max(2, 'You can select up to 2 archetypes').optional(),
   description: z.string().min(1, 'Description is required').max(DESCRIPTION_MAX_LENGTH, 'Description must not exceed 200 characters'),
   winCondition: z.string().min(1, 'Win condition is required').max(DESCRIPTION_MAX_LENGTH, 'Win conditions must not exceed 200 characters'),

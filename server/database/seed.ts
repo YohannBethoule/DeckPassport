@@ -1,18 +1,20 @@
 import 'dotenv/config'
 import { neon } from '@neondatabase/serverless'
+import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/neon-http'
 import { archetypes } from './schema/archetype'
 import { brackets } from './schema/bracket'
 
-const sql = neon(process.env.DATABASE_URL!)
-const db = drizzle({ client: sql })
+const client = neon(process.env.DATABASE_URL!)
+const db = drizzle({ client })
 
 const bracketData = [
-  { id: 1, name: 'Exhibition', description: 'Decks built around a theme or gimmick rather than winning. No one wins or loose before turn 9.' },
-  { id: 2, name: 'Core', description: 'Casual decks focused on creativity and entertainment. No one wins or loose before turn 8.' },
-  { id: 3, name: 'Upgraded', description: 'Focused decks with strong synergies and good card quality. No one wins or loose before turn 6.' },
-  { id: 4, name: 'Optimized', description: 'Highly tuned decks with powerful combos, fast mana, and efficient win conditions. No one wins or loose before turn 4.' },
-  { id: 5, name: 'cEDH', description: 'Competitive decks built to win as fast and consistently as possible in the competitive metagame.' }
+  { id: 1, name: 'Exhibition', description: 'Decks built around a theme or gimmick rather than winning. Players expect to play at least 9 turns.' },
+  { id: 2, name: 'Battlecruiser', description: 'Casual decks focused on creativity and entertainment. Players expect to play at least 8 turns.' },
+  { id: 3, name: 'Clash', description: 'Focused decks with strong synergies and good card quality. Players expect to play at least 7 turns.' },
+  { id: 4, name: 'High-Power', description: 'Highly tuned decks with powerful combos and efficient win conditions.  Players expect to play at least 5 turns.' },
+  { id: 5, name: 'Unlimited', description: 'No deck restriction. Games could end on any turn.' },
+  { id: 6, name: 'cEDH', description: 'Competitive decks built to win as fast and consistently as possible in the competitive metagame.' }
 ]
 
 const archetypeData = [
@@ -65,8 +67,16 @@ async function seed() {
   console.log(`Seeded ${archetypeData.length} archetypes.`)
 
   console.log('Seeding brackets...')
-  await db.insert(brackets).values(bracketData).onConflictDoNothing()
-  console.log('Seeded 5 brackets.')
+  await db.insert(brackets).values(bracketData).onConflictDoUpdate({
+    target: brackets.id,
+    set: {
+      name: sql`excluded.name`,
+      description: sql`excluded.description`,
+      updatedAt: sql`CURRENT_TIMESTAMP`
+    },
+    setWhere: sql`(${brackets.name}, ${brackets.description}) IS DISTINCT FROM (excluded.name, excluded.description)`
+  })
+  console.log('Bracket seeding complete.')
 
   process.exit(0)
 }

@@ -1,10 +1,10 @@
 <script setup lang="ts">
-import type { InsertDeckWithCommander } from '#shared/schemas/deck'
+import type { DeckViewData } from '~/composables/useDeckView'
 import type { ExportOptions } from '~/utils/exportOptions'
 import QRCode from 'qrcode'
 
 const props = defineProps<{
-  deck: InsertDeckWithCommander
+  deck: DeckViewData
   archetypeNames?: string[]
   options?: ExportOptions
 }>()
@@ -32,14 +32,6 @@ const proxiedCoreCards = computed(() => {
     imageUrl: `/api/image-proxy?url=${encodeURIComponent(card.imageUrl)}`
   }))
 })
-
-const bracketLabels: Record<number, string> = {
-  1: 'Exhibition',
-  2: 'Core',
-  3: 'Upgraded',
-  4: 'Optimized',
-  5: 'cEDH'
-}
 
 const colorComponents: Record<string, ReturnType<typeof resolveComponent>> = {
   W: resolveComponent('IconsWhiteMana'),
@@ -181,7 +173,7 @@ const fontScale = computed(() => {
           </div>
           <div>
             <span class="badge">
-              Bracket {{ deck.bracket }} — {{ bracketLabels[deck.bracket] ?? `Bracket ${deck.bracket}` }}
+              Bracket {{ deck.bracket }} — {{ deck.bracketName }}
             </span>
           </div>
         </div>

@@ -1,9 +1,9 @@
 <script setup lang="ts">
-import type { InsertDeckWithCommander } from '#shared/schemas/deck'
+import type { DeckViewData } from '~/composables/useDeckView'
 import type { ExportOptions } from '~/utils/exportOptions'
 
 const props = defineProps<{
-  deck: InsertDeckWithCommander
+  deck: DeckViewData
   archetypeNames?: string[]
 }>()
 
