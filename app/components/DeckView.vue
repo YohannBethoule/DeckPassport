@@ -1,23 +1,15 @@
 <script setup lang="ts">
-import type { InsertDeckWithCommander } from '#shared/schemas/deck'
+import type { DeckViewData } from '~/composables/useDeckView'
 
 const props = withDefaults(defineProps<{
   deckId: number
-  deck: InsertDeckWithCommander
+  deck: DeckViewData
   archetypeNames?: string[]
   compact?: boolean
   isOwnDeck?: boolean
 }>(), {
   compact: false
 })
-
-const bracketLabels: Record<number, string> = {
-  1: 'Exhibition',
-  2: 'Core',
-  3: 'Upgraded',
-  4: 'Optimized',
-  5: 'cEDH'
-}
 
 const colorComponents: Record<string, ReturnType<typeof resolveComponent>> = {
   W: resolveComponent('IconsWhiteMana'),
@@ -30,8 +22,6 @@ const colorComponents: Record<string, ReturnType<typeof resolveComponent>> = {
 
 const secondaryImageUrl = computed(() => props.deck.partnerImageUrl ?? props.deck.backgroundImageUrl)
 const secondaryName = computed(() => props.deck.partnerCommanderName ?? props.deck.backgroundName)
-
-const bracketLabel = computed(() => bracketLabels[props.deck.bracket] ?? `Bracket ${props.deck.bracket}`)
 
 function lerp(min: number, max: number, t: number) {
   return min + (max - min) * Math.min(Math.max(t, 0), 1)
@@ -202,7 +192,7 @@ async function toggleFavorite() {
               variant="subtle"
               :style="{ fontSize: `${fontScale}rem` }"
             >
-              <span class="whitespace-nowrap">Bracket {{ deck.bracket }} — {{ bracketLabel }}</span>
+              <span class="whitespace-nowrap">Bracket {{ deck.bracket }} — {{ deck.bracketName }}</span>
             </UBadge>
           </div>
 

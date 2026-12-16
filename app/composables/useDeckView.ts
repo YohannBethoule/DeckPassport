@@ -2,6 +2,8 @@ import type { CoreCard, InsertDeckWithCommander } from '#shared/schemas/deck'
 import type { ManaColor } from '#shared/schemas/commander'
 import { MANA_COLORS } from '#shared/schemas/commander'
 
+export type DeckViewData = InsertDeckWithCommander & { bracketName: string }
+
 type RawDeck = {
   id: number
   title: string
@@ -14,7 +16,7 @@ type RawDeck = {
   commander: { id: number, name: string, imageUrl: string | null, colors: string[] }
   partnerCommander: { id: number, name: string, imageUrl: string | null, colors: string[] } | null
   background: { id: number, name: string, imageUrl: string | null, colors: string[] } | null
-  bracket: { id: number }
+  bracket: { id: number, name: string }
   archetypes: { archetypeId: number, archetype: { name: string } }[] | null
   commanderPrints: { commanderId: number, commanderPrintUri: string }[] | null
   backgroundPrints: { backgroundId: number, backgroundPrintUri: string }[] | null
@@ -29,7 +31,7 @@ function getCommanderPrintUri(d: RawDeck, commanderId: number): string | undefin
   return d.commanderPrints?.find(p => p.commanderId === commanderId)?.commanderPrintUri
 }
 
-export function toDeckView(d: RawDeck): { deck: InsertDeckWithCommander, archetypeNames: string[] } {
+export function toDeckView(d: RawDeck): { deck: DeckViewData, archetypeNames: string[] } {
   const commanderPrintUri = getCommanderPrintUri(d, d.commander.id)
   const partnerPrintUri = d.partnerCommander ? getCommanderPrintUri(d, d.partnerCommander.id) : undefined
 
@@ -45,6 +47,7 @@ export function toDeckView(d: RawDeck): { deck: InsertDeckWithCommander, archety
       colors: mergeColors(d.commander.colors, d.partnerCommander?.colors, d.background?.colors),
       title: d.title,
       bracket: d.bracket.id,
+      bracketName: d.bracket.name,
       description: d.description,
       winCondition: d.winCondition,
       coreCards: d.coreCards ?? [],
