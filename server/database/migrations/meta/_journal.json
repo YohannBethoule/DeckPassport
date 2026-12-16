@@ -120,6 +120,34 @@
       "when": 1797084112194,
       "tag": "0017_first_killer_shrike",
       "breakpoints": true
+    },
+    {
+      "idx": 18,
+      "version": "7",
+      "when": 1797430314588,
+      "tag": "0018_commander_edhrec_rank",
+      "breakpoints": true
+    },
+    {
+      "idx": 19,
+      "version": "7",
+      "when": 1797430639078,
+      "tag": "0019_commander_universes_beyond",
+      "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "7",
+      "when": 1797434611508,
+      "tag": "0020_player_titles",
+      "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "7",
+      "when": 1797458882391,
+      "tag": "0021_rename_player_title_id",
+      "breakpoints": true
     }
   ]
 }

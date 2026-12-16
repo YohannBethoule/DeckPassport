@@ -1,0 +1,1 @@
+ALTER TABLE "commanders" ADD COLUMN "is_universes_beyond" boolean;

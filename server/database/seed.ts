@@ -4,6 +4,8 @@ import { sql } from 'drizzle-orm'
 import { drizzle } from 'drizzle-orm/neon-http'
 import { archetypes } from './schema/archetype'
 import { brackets } from './schema/bracket'
+import { playerTitles } from './schema/player'
+import type { PlayerTitleSlug } from '../utils/playerTitle'
 
 const client = neon(process.env.DATABASE_URL!)
 const db = drizzle({ client })
@@ -61,6 +63,20 @@ const archetypeData = [
   { id: 41, name: 'Zoo', description: 'Runs a wide variety of large, efficient creatures across multiple creature types for raw board presence.' }
 ]
 
+const playerTitlesData: (typeof playerTitles.$inferInsert & { slug: PlayerTitleSlug })[] = [
+  { id: 1, title: 'The Monomaniac', label: 'You mostly play mono-colored decks. Managing more than one color in your mana-base is too hard for you?', slug: 'mono-colored' },
+  { id: 2, title: 'The Counterspell Player', label: 'Most of your decks have blue. Nobody likes you.', slug: 'blue' },
+  { id: 3, title: 'The Ramp Player', label: 'Most of your decks have green. You like those lands, don\'t you?', slug: 'green' },
+  { id: 4, title: 'The White Knight', label: 'Most of your decks have white. You see yourself as the good guy, right?', slug: 'white' },
+  { id: 5, title: 'The Emo', label: 'Most of your decks have black. I bet you still listen to Evanescence.', slug: 'black' },
+  { id: 6, title: 'The Aggressive One', label: 'Most of your decks have red. You probably punch the blue player when he plays a counterspell.', slug: 'red' },
+  { id: 7, title: 'The Competitor', label: 'You mostly play unlimited and competitive decks. So sweaty!', slug: 'competitive' },
+  { id: 8, title: 'The Eccentric', label: 'Most of your commanders are not in EDHREC top 100. You think you\'re special, right?', slug: 'not-top-100' },
+  { id: 9, title: 'The Conformist', label: 'Most of your commanders are in EDHREC top 100. Daring today, aren\'t we?', slug: 'top-100' },
+  { id: 10, title: 'The OG', label: 'Most of your commanders are not from Universe Beyond. You are the kind of player who knows who are Jace and Teferi in the lore.', slug: 'not-ub' },
+  { id: 11, title: 'Jace Who?', label: 'Most of your commanders are from Universe Beyond. You probably discovered MTG when a crossover with your favorite franchise came out.', slug: 'ub' }
+]
+
 async function seed() {
   console.log('Seeding archetypes...')
   await db.insert(archetypes).values(archetypeData).onConflictDoNothing()
@@ -78,10 +94,12 @@ async function seed() {
   })
   console.log('Bracket seeding complete.')
 
-  process.exit(0)
+  console.log('Seeding player titles...')
+  await db.insert(playerTitles).values(playerTitlesData).onConflictDoNothing()
+  console.log(`Seeded ${playerTitlesData.length} player titles.`)
 }
 
 seed().catch((err) => {
   console.error('Seed failed:', err)
-  process.exit(1)
+  process.exitCode = 1
 })

@@ -16,6 +16,8 @@ export const selectCommanderSchema = z.object({
   name: z.string(),
   imageUrl: z.string().nullable(),
   colors: z.array(z.string()),
+  edhrecRank: z.number().int().nullable(),
+  isUniversesBeyond: z.boolean().nullable(),
   createdAt: z.date(),
   updatedAt: z.date()
 })

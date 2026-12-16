@@ -1,6 +1,6 @@
 import { eq } from 'drizzle-orm'
 import { db } from '../../database'
-import { user } from '#server/database/schema'
+import { playerTitles, playerTitleToUser, user } from '#server/database/schema'
 
 export default defineEventHandler(async (event) => {
   const id = getRouterParam(event, 'id')
@@ -13,8 +13,14 @@ export default defineEventHandler(async (event) => {
     id: user.id,
     name: user.name,
     image: user.image,
-    createdAt: user.createdAt
-  }).from(user).where(eq(user.id, id)).limit(1)
+    createdAt: user.createdAt,
+    playerTitle: playerTitles.title,
+    playerTitleLabel: playerTitles.label
+  }).from(user)
+    .leftJoin(playerTitleToUser, eq(playerTitleToUser.userId, user.id))
+    .leftJoin(playerTitles, eq(playerTitles.id, playerTitleToUser.playerTitleId))
+    .where(eq(user.id, id))
+    .limit(1)
 
   if (result.length === 0) {
     throw createError({ statusCode: 404, statusMessage: 'User not found' })

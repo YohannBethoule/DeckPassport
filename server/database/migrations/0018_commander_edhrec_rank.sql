@@ -1,0 +1,1 @@
+ALTER TABLE "commanders" ADD COLUMN "edhrec_rank" integer;

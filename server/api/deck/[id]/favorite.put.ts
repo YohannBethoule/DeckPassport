@@ -1,6 +1,6 @@
 import { requireAuth } from '#server/utils/auth'
 import { checkDeckOwnership } from '#server/utils/deck'
-import { db } from '#server/database'
+import { withPlayerTitleUpdate } from '#server/utils/playerTitle'
 import { decks } from '#server/database/schema'
 import { eq } from 'drizzle-orm'
 
@@ -17,7 +17,9 @@ export default defineEventHandler(async (event) => {
 
   await checkDeckOwnership(id, user.id)
 
-  await db.update(decks).set({ isFavorite: isFavorite }).where(eq(decks.id, id))
+  await withPlayerTitleUpdate(user.id, async (tx) => {
+    await tx.update(decks).set({ isFavorite }).where(eq(decks.id, id))
+  })
 
   return { success: true }
 })
