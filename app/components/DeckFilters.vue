@@ -1,32 +1,40 @@
 <script setup lang="ts">
-import type { ManaColor } from '#shared/schemas/commander'
-import type { FilterMode } from '#shared/schemas/filter'
+import type { DeckFilterValues } from '~/composables/useDeckBrowsing'
 import { FILTER_MODES } from '#shared/schemas/filter'
 
 const props = defineProps<{
   total?: number
 }>()
 
-const emit = defineEmits<{
-  'update:modelValue': [value: Record<string, string | number | undefined>]
-}>()
+const filters = defineModel<DeckFilterValues>({ required: true })
 
-const defaultFilterMode = FILTER_MODES[0]
+function field<K extends keyof DeckFilterValues>(key: K) {
+  return computed({
+    get: () => filters.value[key],
+    set: (value: DeckFilterValues[K]) => {
+      filters.value = { ...filters.value, [key]: value }
+    }
+  })
+}
 
-const selectedCommanderId = ref<number | undefined>()
-const selectedCommanderName = ref('')
+const selectedCommanderId = field('commanderId')
+const selectedColors = field('colors')
+const colorMode = field('colorMode')
+const selectedBracketId = field('bracketId')
+const selectedArchetypeIds = field('archetypeIds')
+const archetypeMode = field('archetypeMode')
 const commanderSearchQuery = ref('')
-const selectedColors = ref<ManaColor[]>([])
-const colorMode = ref<FilterMode>(defaultFilterMode)
-const selectedBracketId = ref<number | undefined>()
-const selectedArchetypeIds = ref<number[]>([])
-const archetypeMode = ref<FilterMode>(defaultFilterMode)
 
 const { data: commanderResults } = await useFetch('/api/commanders/search', {
-  query: computed(() => ({ q: commanderSearchQuery.value })),
-  watch: [commanderSearchQuery],
+  query: computed(() => selectedCommanderId.value
+    ? { id: selectedCommanderId.value }
+    : { q: commanderSearchQuery.value }),
   default: () => []
 })
+
+const selectedCommanderName = computed(() =>
+  commanderResults.value.find(c => c.id === selectedCommanderId.value)?.name ?? '#' + selectedCommanderId.value
+)
 
 const commanderOptions = computed(() => {
   return (commanderResults.value || []).map(c => ({
@@ -68,40 +76,21 @@ const hasActiveFilters = computed(() => {
     || selectedArchetypeIds.value.length > 0
 })
 
-const filterQuery = computed(() => ({
-  commanderId: selectedCommanderId.value || undefined,
-  colors: selectedColors.value.length > 0 ? selectedColors.value.join(',') : undefined,
-  colorMode: selectedColors.value.length > 0 ? colorMode.value : undefined,
-  bracketId: selectedBracketId.value || undefined,
-  archetypeIds: selectedArchetypeIds.value.length > 0 ? selectedArchetypeIds.value.join(',') : undefined,
-  archetypeMode: selectedArchetypeIds.value.length > 0 ? archetypeMode.value : undefined
-}))
-
-watch(filterQuery, (val) => {
-  emit('update:modelValue', val)
-}, { immediate: true, deep: true })
-
 function clearFilters() {
-  selectedCommanderId.value = undefined
-  selectedCommanderName.value = ''
   commanderSearchQuery.value = ''
-  selectedColors.value = []
-  colorMode.value = defaultFilterMode
-  selectedBracketId.value = undefined
-  selectedArchetypeIds.value = []
-  archetypeMode.value = defaultFilterMode
-}
-
-function onCommanderSelect(value: number) {
-  selectedCommanderId.value = value
-  const match = commanderResults.value?.find(c => c.id === value)
-  if (match) selectedCommanderName.value = match.name
+  filters.value = {
+    commanderId: undefined,
+    bracketId: undefined,
+    colors: [],
+    colorMode: FILTER_MODES[0],
+    archetypeIds: [],
+    archetypeMode: FILTER_MODES[0]
+  }
 }
 
 function clearCommander() {
-  selectedCommanderId.value = undefined
-  selectedCommanderName.value = ''
   commanderSearchQuery.value = ''
+  selectedCommanderId.value = undefined
 }
 
 function clearBracket() {
@@ -140,7 +129,7 @@ function clearBracket() {
           placeholder="Search commanders..."
           value-key="value"
           class="w-full"
-          @update:model-value="onCommanderSelect"
+          @update:model-value="selectedCommanderId = $event"
         />
       </div>
 

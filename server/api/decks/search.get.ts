@@ -54,7 +54,7 @@ function parseSearchParams(query: Record<string, unknown>): SearchParams {
   return {
     sort: (query.sort as string) in sortColumns ? (query.sort as SortColumn) : 'createdAt',
     order: query.order === 'asc' ? 'asc' : 'desc',
-    size: Math.min(Math.max(Number(query.size) || 10, 1), 20),
+    size: Math.min(Math.max(Number(query.size) || 10, 1), query.userId ? 100 : 20),
     page: Math.max(Number(query.page) || 1, 1),
     userId: query.userId as string | undefined,
     commanderId: query.commanderId ? Number(query.commanderId) : undefined,

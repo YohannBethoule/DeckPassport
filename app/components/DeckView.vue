@@ -120,7 +120,7 @@ async function toggleFavorite() {
           v-if="deck.imageUrl"
           class="relative min-w-0"
           :class="[
-            compact ? 'w-32 shrink-0' : 'flex-1',
+            compact ? 'w-32 shrink-0 [&_img]:aspect-[488/680] [&_img]:object-contain' : 'flex-1',
             secondaryImageUrl ? (compact ? 'mt-4 ml-3' : 'mt-10 ml-8') : ''
           ]"
         >

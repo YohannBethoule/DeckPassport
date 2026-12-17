@@ -101,13 +101,8 @@ if (error.value) {
   throw createError({ statusCode: 404, statusMessage: 'User not found' })
 }
 
-const page = ref(1)
-const size = 12
-const filters = ref<Record<string, string | number | undefined>>({})
-
-watch(filters, () => {
-  page.value = 1
-})
+const { page, filters, searchParams } = useDeckBrowsing()
+const size = 100
 
 const { data: decksData, status } = await useFetch('/api/decks/search', {
   query: computed(() => ({
@@ -115,10 +110,8 @@ const { data: decksData, status } = await useFetch('/api/decks/search', {
     order: 'desc',
     size,
     userId: profileId,
-    page: page.value,
-    ...filters.value
-  })),
-  watch: [page, filters]
+    ...searchParams.value
+  }))
 })
 
 const decks = computed(() => {

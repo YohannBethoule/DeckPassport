@@ -1,21 +1,14 @@
 <script setup lang="ts">
-const page = ref(1)
+const { page, filters, searchParams } = useDeckBrowsing()
 const size = 12
-const filters = ref<Record<string, string | number | undefined>>({})
-
-watch(filters, () => {
-  page.value = 1
-})
 
 const { data, status } = await useFetch('/api/decks/search', {
   query: computed(() => ({
     sort: 'createdAt',
     order: 'desc',
     size,
-    page: page.value,
-    ...filters.value
-  })),
-  watch: [page, filters]
+    ...searchParams.value
+  }))
 })
 
 const decks = computed(() => {
